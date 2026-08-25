@@ -173,6 +173,30 @@ export function parsePublishedSchema(raw: unknown): PublishedFormSchema | null {
   };
 }
 
+export function defaultRegistrationFields(): FormCanvasField[] {
+  const fullName = newCanvasField("text", 0);
+  fullName.label = "Full name";
+  fullName.placeholder = "Jane Doe";
+  fullName.required = true;
+  const email = newCanvasField("email", 0);
+  email.label = "Work email";
+  email.required = true;
+  const company = newCanvasField("text", 0);
+  company.label = "Company";
+  company.placeholder = "Acme Inc.";
+  const ticket = newCanvasField("ticket", 1);
+  ticket.label = "Ticket type";
+  ticket.required = true;
+  const diet = newCanvasField("dropdown", 1);
+  diet.label = "VIP dietary preferences";
+  diet.placeholder = "Select…";
+  diet.logic = { fieldId: ticket.id, op: "is", value: "VIP", act: "Show" };
+  const consent = newCanvasField("consent", 2);
+  consent.label = "Marketing consent";
+  consent.placeholder = "I agree to receive event updates";
+  return [fullName, email, company, ticket, diet, consent];
+}
+
 export function fieldsFromTemplate(name?: string | null): { name: string; fields: FormCanvasField[] } | null {
   if (!name) return null;
   const t = FORM_TEMPLATES.find((x) => x.name === name);

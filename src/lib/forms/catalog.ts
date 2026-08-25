@@ -37,7 +37,7 @@ export const FIELD_CATALOG: FieldMeta[] = [
   m("time", "Time", "Date & location", ["M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z", "M12 7v5l3 2"], { placeholder: "--:--" }),
   m("daterange", "Date range", "Date & location", ["M3 4h18v18H3z", "M16 2v4M8 2v4M3 10h18", "M8 15h8"], { placeholder: "Start → end" }),
   m("address", "Address", "Date & location", "M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z", { placeholder: "Street, city, country" }),
-  m("country", "Country", "Date & location", ["M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z", "M2 12h20"], { placeholder: "Select country", kind: "select", choices: ["United States", "Canada", "United Kingdom"] }),
+  m("country", "Country", "Date & location", ["M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z", "M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 1 0 20"], { placeholder: "Select country", kind: "select", choices: ["United States", "Canada", "United Kingdom"] }),
   m("file", "File upload", "Date & location", "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6", { placeholder: "Drop a file", kind: "file" }),
   m("signature", "Signature", "Date & location", "M3 17s3-6 6-6 3 3 6 3 6-6 6-6", { placeholder: "Sign here", kind: "file" }),
   m("ticket", "Ticket selector", "Business", "M3 9a3 3 0 0 0 0 6v2a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2a3 3 0 0 0 0-6V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z", { kind: "business", bind: "Event tickets" }),
@@ -48,10 +48,7 @@ export const FIELD_CATALOG: FieldMeta[] = [
   m("payment", "Payment summary", "Business", ["M2 5h20v14H2z", "M2 10h20"], { kind: "business", bind: "Payment engine" }),
   m("consent", "Consent", "Business", "M9 12l2 2 4-4M12 3l7 3v6c0 5-3.5 8-7 9-3.5-1-7-4-7-9V6z", { placeholder: "I agree to the terms", kind: "check" }),
   m("heading", "Heading", "Layout", "M4 7V5h16v2M9 20h6M12 5v15", { kind: "heading" }),
-  m("paragraph", "Rich text", "Layout", ["M4 5h16v14H4z", "M8 9h8"], { kind: "paragraph", placeholder: "Supporting copy" }),
   m("divider", "Divider", "Layout", "M3 12h18", { kind: "divider" }),
-  m("spacer", "Spacer", "Layout", "M12 5v14", { kind: "spacer" }),
-  m("image", "Image", "Layout", ["M3 3h18v18H3z", "M3 15l5-5 4 4 3-3 6 6"], { kind: "image" }),
 ];
 
 export const FIELD_CATS: Array<FieldCat | "All"> = ["All", "Basic", "Choice", "Date & location", "Business", "Layout"];

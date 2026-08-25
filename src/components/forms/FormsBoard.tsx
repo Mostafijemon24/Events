@@ -28,7 +28,24 @@ export function FormsBoard({ forms }: { forms: FormCard[] }) {
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16, flexWrap: "wrap" }}>
         <div style={{ display: "flex", gap: 2, background: "var(--surface-3)", padding: 3, borderRadius: 9 }}>
           {([["all", "All forms"], ["templates", "Templates"], ["archived", "Archived"]] as const).map(([k, l]) => (
-            <button key={k} type="button" onClick={() => setTab(k)} className={tab === k ? "btn-primary" : "btn-ghost"} style={{ height: 28, fontSize: 12 }}>{l}</button>
+            <button
+              key={k}
+              type="button"
+              onClick={() => setTab(k)}
+              style={{
+                height: 30,
+                padding: "0 13px",
+                borderRadius: 7,
+                border: "none",
+                cursor: "pointer",
+                fontFamily: "inherit",
+                fontSize: 12.5,
+                fontWeight: 600,
+                background: tab === k ? "var(--surface)" : "transparent",
+                color: tab === k ? "var(--text)" : "var(--text-2)",
+                boxShadow: tab === k ? "var(--sh-sm)" : "none",
+              }}
+            >{l}</button>
           ))}
         </div>
         <div style={{ flex: 1 }} />
@@ -57,7 +74,7 @@ export function FormsBoard({ forms }: { forms: FormCard[] }) {
       ) : (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 16 }}>
           {tab === "all" ? (
-            <Link href="/forms/new" style={{ border: "1.5px dashed var(--border-strong)", borderRadius: "var(--r-lg)", padding: 24, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", minHeight: 170, color: "var(--text-3)" }}>
+            <Link href="/forms/new" className="builder-lib-card" style={{ border: "1.5px dashed var(--border-strong)", borderRadius: "var(--r-lg)", padding: 24, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", minHeight: 170, color: "var(--text-3)" }}>
               {Icons.plus({ size: 28 })}
               <div style={{ fontWeight: 600, marginTop: 10, fontSize: 13 }}>Start from scratch</div>
               <div style={{ fontSize: 11.5, marginTop: 3 }}>Open the drag-and-drop builder</div>
@@ -75,6 +92,7 @@ export function FormsBoard({ forms }: { forms: FormCard[] }) {
               <div style={{ fontSize: 11.5, color: "var(--text-3)", marginTop: 2 }}>{f.fields} fields · {f.eventName ?? "Workspace form"}</div>
               <div style={{ display: "flex", gap: 16, marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--border)" }}>
                 <div><div style={{ fontSize: 10, color: "var(--text-3)" }}>Submissions</div><div className="mono" style={{ fontWeight: 700, fontSize: 15, marginTop: 1 }}>{f.submissions}</div></div>
+                <div><div style={{ fontSize: 10, color: "var(--text-3)" }}>Completion</div><div style={{ fontWeight: 700, fontSize: 15, marginTop: 1, color: tab === "archived" ? "var(--text)" : "var(--success)" }}>—</div></div>
               </div>
             </Link>
           ))}

@@ -44,6 +44,36 @@ export type PageBlock = {
   visibleDesktop?: boolean;
   visibleTablet?: boolean;
   visibleMobile?: boolean;
+  theme?: "light" | "muted" | "dark";
+  bg?: "surface" | "surface-2" | "primary-soft";
+  radius?: number;
+  padY?: number;
+  align?: "left" | "center" | "right";
+  shadow?: "none" | "subtle" | "medium";
+  anchor?: string;
+  cssClass?: string;
+  includeNav?: boolean;
+  life?: Record<string, boolean>;
+};
+
+export const PAGE_CAT_ICONS: Record<string, string> = {
+  Layout: "M3 3h18v18H3zM3 9h18M9 21V9",
+  Content: "M4 7V5h16v2M9 20h6M12 5v15",
+  Media: "M3 3h18v18H3zM3 15l5-5 4 4 3-3 6 6",
+  Marketing: "M3 11l19-9-9 19-2-8-8-2z",
+  Forms: "M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11",
+  Event: "M8 2v4M16 2v4M3 10h18M3 4h18v18H3z",
+  Ticketing: "M3 9a3 3 0 0 0 0 6v2a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2a3 3 0 0 0 0-6V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z",
+  Registration: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM19 8v6M22 11h-6",
+  Seating: "M4 18v-6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6M6 18v2M18 18v2",
+  People: "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
+  Agenda: "M8 2v4M16 2v4M3 10h18M3 4h18v18H3z",
+  Booking: "M3 7h18v13H3zM3 7l2-4h14l2 4M8 11h8",
+  Voting: "M9 12l2 2 4-4M12 3l7 3v6c0 5-3.5 8-7 9-3.5-1-7-4-7-9V6z",
+  Survey: "M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11",
+  Interaction: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z",
+  Sponsors: "M12 2 15 8l6 .5-4.5 4 1.5 6-6-3.5L6 18.5 7.5 12.5 3 8.5 9 8z",
+  Utility: "M4 4h16v16H4z",
 };
 
 export const PAGE_WIDGETS: PageWidgetDef[] = [
@@ -88,9 +118,15 @@ export const PAGE_WIDGETS: PageWidgetDef[] = [
   { key: "qr", label: "Digital Ticket / QR", cat: "Registration", arch: "qr", bind: "QR › registration", ctx: "event" },
   { key: "hotelsearch", label: "Hotel Search", cat: "Booking", arch: "form", bind: "Accommodation › search", ctx: "hotel", formKind: "hotel" },
   { key: "rooms", label: "Room List", cat: "Booking", arch: "room", bind: "Accommodation › rooms", ctx: "hotel" },
+  { key: "roomselect", label: "Room Selector", cat: "Booking", arch: "room", bind: "Accommodation › rooms", ctx: "hotel" },
+  { key: "bookingsummary", label: "Booking Summary", cat: "Booking", arch: "form", bind: "Booking › cart", ctx: "hotel", formKind: "summary" },
+  { key: "amenities", label: "Amenities", cat: "Booking", arch: "list", bind: "Accommodation › amenities", ctx: "hotel", listKind: "feature" },
+  { key: "candidates", label: "Candidate Grid", cat: "Voting", arch: "grid", bind: "Voting › candidates", ctx: "voting", gridKind: "people" },
   { key: "voting", label: "Voting / Ballot", cat: "Voting", arch: "poll", bind: "Voting › ballot", ctx: "voting" },
   { key: "poll", label: "Poll", cat: "Voting", arch: "poll", bind: "Voting › poll", ctx: "voting" },
+  { key: "results", label: "Live Results", cat: "Voting", arch: "poll", bind: "Voting › results", ctx: "voting" },
   { key: "survey", label: "Survey Form", cat: "Survey", arch: "form", bind: "Form › survey", ctx: "survey", formKind: "survey" },
+  { key: "rating", label: "Rating / NPS", cat: "Survey", arch: "poll", bind: "Survey › score", ctx: "survey" },
   { key: "qa", label: "Live Q&A", cat: "Interaction", arch: "list", bind: "Engagement › questions", ctx: "event", listKind: "qa" },
   { key: "social", label: "Social & Share", cat: "Utility", arch: "cta", bind: null, ctx: "all" },
 ];
@@ -125,12 +161,15 @@ export const PAGE_CONTEXTS: [PageCtx | "generic", string][] = [
 ];
 
 export const PAGE_TEMPLATES: Record<string, { title: string; desc: string; ctx: PageCtx | "generic"; blocks: string[] }> = {
-  recommended: { title: "Recommended", desc: "Hero, details, tickets, form, FAQ", ctx: "event", blocks: ["ehero", "about", "details", "tickets", "regform", "faq"] },
-  conference: { title: "Conference", desc: "Speakers, agenda, tickets, registration", ctx: "event", blocks: ["ehero", "about", "speakers", "agenda", "tickets", "regform", "venue", "faq"] },
-  gala: { title: "Gala", desc: "Tickets, seating, speakers", ctx: "event", blocks: ["ehero", "about", "tickets", "seatmap", "speakers", "regform", "venue"] },
-  workshop: { title: "Workshop", desc: "Compact details + registration", ctx: "event", blocks: ["ehero", "details", "about", "speakers", "agenda", "regform"] },
-  concert: { title: "Concert", desc: "Artists, tickets, seating", ctx: "event", blocks: ["ehero", "speakers", "tickets", "seatmap", "venue", "regform"] },
-  landing: { title: "Landing", desc: "Generic marketing landing page", ctx: "generic", blocks: ["hero", "features", "stats", "cta", "faq"] },
+  recommended: { title: "Recommended", desc: "Balanced event starter", ctx: "event", blocks: ["ehero", "about", "details", "tickets", "regform", "faq"] },
+  conference: { title: "Conference", desc: "Speakers · agenda · tickets", ctx: "event", blocks: ["ehero", "about", "speakers", "agenda", "tickets", "regform", "venue", "faq"] },
+  gala: { title: "Gala", desc: "Seating · performers · tickets", ctx: "event", blocks: ["ehero", "about", "tickets", "seatmap", "speakers", "regform", "venue"] },
+  workshop: { title: "Workshop", desc: "Instructor · schedule · signup", ctx: "event", blocks: ["ehero", "details", "about", "speakers", "agenda", "regform"] },
+  concert: { title: "Concert", desc: "Lineup · seat map · venue", ctx: "event", blocks: ["ehero", "speakers", "tickets", "seatmap", "venue", "regform"] },
+  landing: { title: "Landing page", desc: "Hero · features · pricing · lead form", ctx: "generic", blocks: ["hero", "features", "stats", "testimonial", "pricing", "leadform", "faq"] },
+  hotel: { title: "Hotel booking", desc: "Rooms · dates · booking", ctx: "hotel", blocks: ["hero", "hotelsearch", "rooms", "amenities", "bookingsummary"] },
+  voting: { title: "Voting event", desc: "Candidates · ballot · results", ctx: "voting", blocks: ["hero", "about", "candidates", "voting", "results"] },
+  survey: { title: "Survey", desc: "Intro · questions · submit", ctx: "survey", blocks: ["hero", "about", "survey"] },
 };
 
 export const DEFAULT_PAGE_BLOCKS: PageBlock[] = [
@@ -148,6 +187,7 @@ export function parsePageSchema(raw: unknown): PageBlock[] | null {
     .map((b) => {
       const block = b as PageBlock;
       return {
+        ...block,
         id: block.id || crypto.randomUUID(),
         key: block.key,
         hidden: !!block.hidden,

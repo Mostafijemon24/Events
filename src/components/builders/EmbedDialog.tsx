@@ -61,7 +61,11 @@ export function EmbedDialog({
             <div style={{ fontSize: 15, fontWeight: 700 }}>{title}</div>
             <div style={{ fontSize: 11.5, color: "var(--text-3)", marginTop: 1 }}>{subtitle}</div>
           </div>
-          <button type="button" className="btn-ghost" style={{ width: 28, height: 28, padding: 0, justifyContent: "center" }} onClick={onClose}>
+          <button
+            type="button"
+            onClick={onClose}
+            style={{ width: 28, height: 28, borderRadius: 8, border: "1px solid var(--border)", background: "var(--surface-2)", color: "var(--text-3)", cursor: "pointer", fontSize: 15 }}
+          >
             ×
           </button>
         </div>

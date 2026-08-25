@@ -28,6 +28,9 @@ export type ShellNotif = {
 
 function navActive(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
+  const onPageBuilder = /\/events\/[^/]+\/page-builder/.test(pathname);
+  if (href === "/pages") return pathname === "/pages" || pathname.startsWith("/pages/") || onPageBuilder;
+  if (href === "/events" && onPageBuilder) return false;
   return pathname === href || pathname.startsWith(href + "/");
 }
 
@@ -42,6 +45,7 @@ function crumb(pathname: string) {
   if (pathname.startsWith("/marketing/automations")) return PAGE_META.automationBuilder;
   if (pathname.startsWith("/check-in")) return PAGE_META.checkin;
   if (pathname.startsWith("/templates")) return PAGE_META.hpages;
+  if (pathname === "/pages" || pathname.startsWith("/pages/")) return PAGE_META.pages;
   const key = pathname === "/" ? "dashboard" : pathname.replace(/^\//, "").split("/")[0];
   return PAGE_META[key] ?? PAGE_META.dashboard;
 }
@@ -131,6 +135,7 @@ export function AppShell({
       { title: "Analytics overview", sub: "Cross-event intelligence", type: "Page", href: "/analytics" },
       { title: "Payments", sub: "Transactions & reconciliation", type: "Page", href: "/payments" },
       { title: "Check-in", sub: "Live attendance", type: "Page", href: "/check-in" },
+      { title: "Page builder", sub: "Public event pages", type: "Page", href: "/pages" },
       { title: "Page templates", sub: "Industry booking pages", type: "Page", href: "/templates" },
     ].filter((i) => !q || i.title.toLowerCase().includes(q) || i.sub.toLowerCase().includes(q));
     const seen = new Set(go.map((i) => i.href));

@@ -13,6 +13,7 @@ export type NavKey =
   | "settings"
   | "audit"
   | "hpages"
+  | "pages"
   | "createEvent"
   | "eventOverview"
   | "contact"
@@ -38,6 +39,7 @@ export const PAGE_META: Record<
   segment: { title: "Segment Builder", root: "Audience", leaf: "New segment" },
   formBuilder: { title: "Form Builder", root: "Forms", leaf: "Editor" },
   pageBuilder: { title: "Page Builder", root: "Events", leaf: "Public page" },
+  pages: { title: "Page Builder", root: "Home", leaf: "Pages" },
   automationBuilder: { title: "Automation Builder", root: "Marketing", leaf: "Automation" },
   campaignBuilder: { title: "New Campaign", root: "Marketing", leaf: "Campaign" },
   tickets: { title: "Tickets", root: "Home", leaf: "Tickets" },
@@ -70,6 +72,7 @@ export const NAV_SECONDARY: { href: string; key: NavKey; label: string }[] = [
   { href: "/settings", key: "settings", label: "Settings" },
   { href: "/audit", key: "audit", label: "Audit Logs" },
   { href: "/templates", key: "hpages", label: "Page templates" },
+  { href: "/pages", key: "pages", label: "Page builder" },
 ];
 
 export const SETTING_TABS = [

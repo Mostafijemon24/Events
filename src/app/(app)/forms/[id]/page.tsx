@@ -2,7 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/rbac";
 import { notFound } from "next/navigation";
 import { FormBuilder } from "@/components/forms/FormBuilder";
-import { dbFieldToCanvas, fieldsFromTemplate, parseSteps, newCanvasField } from "@/lib/forms/codec";
+import { dbFieldToCanvas, fieldsFromTemplate, parseSteps, defaultRegistrationFields } from "@/lib/forms/codec";
 import { DEFAULT_FORM_STEPS } from "@/lib/forms/catalog";
 import { parseEventModules, seatingCells, tableCells } from "@/lib/events/modules";
 
@@ -44,10 +44,7 @@ export default async function FormBuilderPage({
 
   const fields = form
     ? form.fields.map(dbFieldToCanvas)
-    : templated?.fields ?? [newCanvasField("text", 0), newCanvasField("email", 0), newCanvasField("text", 0)].map((f, i) => {
-        const labels = ["Full name", "Work email", "Company"];
-        return { ...f, label: labels[i] ?? f.label, required: i < 2 };
-      });
+    : templated?.fields ?? defaultRegistrationFields();
 
   const modules = parseEventModules(linkedEvent?.modules);
 

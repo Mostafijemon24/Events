@@ -26,6 +26,7 @@ export async function GET(req: Request) {
 
   const results = [
     ...events.map((e) => ({ title: e.name, sub: e.city ?? e.slug, type: "Event", href: `/events/${e.slug}` })),
+    ...events.map((e) => ({ title: `${e.name} page`, sub: "Page builder", type: "Page", href: `/events/${e.slug}/page-builder` })),
     ...contacts.map((c) => ({ title: c.name, sub: c.email, type: "Contact", href: `/attendees/${c.id}` })),
     ...pages.map((p) => ({ title: p.label, sub: "Industry template", type: "Page", href: `/templates/${p.slug}` })),
   ];

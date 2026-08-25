@@ -69,6 +69,12 @@ export const Icons = {
       <path d="M14 2v6h6M8 13h8M8 17h5" />
     </Svg>
   ),
+  pages: (p?: P) => (
+    <Svg {...p}>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <path d="M3 9h18M9 21V9" />
+    </Svg>
+  ),
   payments: (p?: P) => (
     <Svg {...p}>
       <rect x="2" y="5" width="20" height="14" rx="2" />
@@ -223,6 +229,7 @@ export const NAV_ICONS: Record<string, (p?: P) => ReactNode> = {
   checkin: Icons.checkin,
   tickets: Icons.tickets,
   forms: Icons.forms,
+  pages: Icons.pages,
   payments: Icons.payments,
   audience: Icons.audience,
   marketing: Icons.marketing,
