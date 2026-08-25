@@ -7,10 +7,14 @@ import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import type { RoleKey } from "@prisma/client";
 
+const useOauth = Boolean(process.env.AUTH_GOOGLE_ID || process.env.AUTH_GITHUB_ID);
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
-  adapter: PrismaAdapter(prisma),
+  // Credentials + Prisma adapter together often fail sign-in. JWT-only unless OAuth is configured.
+  ...(useOauth ? { adapter: PrismaAdapter(prisma) } : {}),
   session: { strategy: "jwt" },
   trustHost: true,
+  secret: process.env.AUTH_SECRET,
   pages: { signIn: "/login" },
   providers: [
     Credentials({
@@ -90,26 +94,30 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   events: {
     async signIn({ user }) {
       if (!user.id) return;
-      const membership = await prisma.membership.findFirst({
-        where: { userId: user.id },
-      });
-      if (membership) {
-        await prisma.auditLog.create({
-          data: {
-            workspaceId: membership.workspaceId,
-            userId: user.id,
-            actorName: user.name ?? user.email ?? "User",
-            action: "Logged in",
-            resource: "Session",
-            details: "SSO / credentials",
-            ip: "local",
-            device: "Web",
-          },
+      try {
+        const membership = await prisma.membership.findFirst({
+          where: { userId: user.id },
         });
-        await prisma.user.update({
-          where: { id: user.id },
-          data: { lastActiveAt: new Date() },
-        });
+        if (membership) {
+          await prisma.auditLog.create({
+            data: {
+              workspaceId: membership.workspaceId,
+              userId: user.id,
+              actorName: user.name ?? user.email ?? "User",
+              action: "Logged in",
+              resource: "Session",
+              details: "SSO / credentials",
+              ip: "local",
+              device: "Web",
+            },
+          });
+          await prisma.user.update({
+            where: { id: user.id },
+            data: { lastActiveAt: new Date() },
+          });
+        }
+      } catch (err) {
+        console.error("[auth] signIn audit failed", err);
       }
     },
   },
