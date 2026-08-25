@@ -1,0 +1,849 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Auth & workspace ─────────────────────────────────────────────────────────
+
+enum RoleKey {
+  OWNER
+  EVENT_MANAGER
+  MARKETING
+  CHECKIN_STAFF
+  VIEWER
+}
+
+enum MembershipStatus {
+  ACTIVE
+  INVITED
+  SUSPENDED
+}
+
+model Organization {
+  id        String      @id @default(cuid())
+  name      String
+  slug      String      @unique
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  workspaces Workspace[]
+}
+
+model Workspace {
+  id               String   @id @default(cuid())
+  organizationId   String
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name             String
+  slug             String   @unique
+  initials         String   @default("NX")
+  tagline          String   @default("Enterprise workspace")
+  logoUrl          String?
+  timezone         String   @default("America/Los_Angeles")
+  currency         String   @default("USD")
+  billingAddress   String?
+  fromName         String   @default("Nexus Events")
+  fromEmail        String   @default("events@nexus.com")
+  replyTo          String   @default("support@nexus.com")
+  emailFooter      String   @default("Nexus Events · Unsubscribe")
+  statementDesc    String   @default("NEXUS EVENTS")
+  taxRateBps       Int      @default(850)
+  stripeAccountId  String?
+  plan             String   @default("Enterprise")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  memberships      Membership[]
+  events           Event[]
+  contacts         Contact[]
+  tags             Tag[]
+  segments         Segment[]
+  forms            Form[]
+  campaigns        Campaign[]
+  templates        EmailTemplate[]
+  automations      Automation[]
+  notifications    Notification[]
+  auditLogs        AuditLog[]
+  integrations     Integration[]
+  invoices         Invoice[]
+  industryPages    IndustryPage[]
+  appointments     Appointment[]
+  roles            Role[]
+  emailMessages    EmailMessage[]
+  notificationPrefs NotificationPref[]
+  securitySettings SecuritySetting[]
+  paymentMethods   PaymentMethodSetting[]
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  passwordHash  String?
+  initials      String?
+  lastActiveAt  DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts      Account[]
+  sessions      Session[]
+  memberships   Membership[]
+  auditLogs     AuditLog[]
+  notifications Notification[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  key         RoleKey
+  name        String
+  description String
+  color       String
+  canView     Boolean  @default(true)
+  canCreate   Boolean  @default(false)
+  canEdit     Boolean  @default(false)
+  canDelete   Boolean  @default(false)
+  canExport   Boolean  @default(false)
+  memberships Membership[]
+
+  @@unique([workspaceId, key])
+}
+
+model Membership {
+  id          String           @id @default(cuid())
+  workspaceId String
+  workspace   Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roleId      String
+  role        Role             @relation(fields: [roleId], references: [id])
+  status      MembershipStatus @default(ACTIVE)
+  invitedAt   DateTime         @default(now())
+  createdAt   DateTime         @default(now())
+
+  @@unique([workspaceId, userId])
+}
+
+// ─── Events, tickets, orders, payments, registrations ─────────────────────────
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  REGISTRATION_OPEN
+  STARTS_SOON
+  LIVE
+  ENDED
+  CANCELLED
+}
+
+enum EventCategory {
+  CONFERENCE
+  WORKSHOP
+  SUMMIT
+  MEETUP
+  RETREAT
+  WEBINAR
+  GRADUATION
+  WEDDING
+}
+
+enum Visibility {
+  PUBLIC
+  UNLISTED
+  PRIVATE
+}
+
+enum RegistrationStatus {
+  CONFIRMED
+  PENDING
+  CANCELLED
+  WAITLIST
+}
+
+enum PaymentStatus {
+  PAID
+  PENDING
+  FAILED
+  REFUNDED
+}
+
+enum AttendanceStatus {
+  NOT_YET
+  CHECKED_IN
+  CHECKED_OUT
+  NO_SHOW
+}
+
+enum CheckInMethod {
+  SELF
+  STAFF
+  KIOSK
+}
+
+enum ConsentStatus {
+  SUBSCRIBED
+  UNSUBSCRIBED
+  UNKNOWN
+}
+
+enum ContactSegmentLabel {
+  VIP
+  CUSTOMER
+  PROSPECT
+  PARTNER
+}
+
+model Event {
+  id            String        @id @default(cuid())
+  workspaceId   String
+  workspace     Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  name          String
+  slug          String
+  description   String        @db.Text
+  tagline       String?
+  category      EventCategory
+  status        EventStatus   @default(DRAFT)
+  visibility    Visibility    @default(PUBLIC)
+  organizer     String
+  venueName     String?
+  venueAddress  String?
+  city          String?
+  timezone      String        @default("America/Los_Angeles")
+  startsAt      DateTime
+  endsAt        DateTime
+  virtual       Boolean       @default(false)
+  streamUrl     String?
+  streamNotes   String?       @db.Text
+  capacity      Int           @default(0)
+  accent        String        @default("#5b57d6")
+  banner        String        @default("linear-gradient(135deg,#6e6af0,#4b47c4)")
+  checkInOpensAt  DateTime?
+  checkInClosesAt DateTime?
+  checkInRadiusM  Int         @default(100)
+  locationAccuracyM Int       @default(50)
+  pageSchema      Json?
+  pageDraft       Json?
+  pagePublished   Boolean     @default(false)
+  modules         Json?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  ticketTypes   TicketType[]
+  registrations Registration[]
+  orders        Order[]
+  forms         Form[]
+  campaigns     Campaign[]
+  automations   Automation[]
+  speakers      Speaker[]
+  agendaItems   AgendaItem[]
+  sponsors      Sponsor[]
+  faqs          EventFaq[]
+  tasks         EventTask[]
+
+  @@unique([workspaceId, slug])
+  @@index([workspaceId, status])
+}
+
+model TicketType {
+  id            String   @id @default(cuid())
+  eventId       String
+  event         Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  name          String
+  description   String?
+  groupName     String   @default("General")
+  priceCents    Int
+  compareAtCents Int?
+  currency      String   @default("USD")
+  capacity      Int
+  color         String   @default("var(--primary)")
+  badge         String?
+  onSale        Boolean  @default(true)
+  soldCount     Int      @default(0)
+  sortOrder     Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  orderItems    OrderItem[]
+  registrations Registration[]
+}
+
+model Order {
+  id              String        @id @default(cuid())
+  eventId         String
+  event           Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  contactId       String?
+  contact         Contact?      @relation(fields: [contactId], references: [id])
+  email           String
+  name            String
+  status          PaymentStatus @default(PENDING)
+  subtotalCents   Int
+  discountCents   Int           @default(0)
+  feeCents        Int           @default(0)
+  taxCents        Int           @default(0)
+  totalCents      Int
+  currency        String        @default("USD")
+  promoCode       String?
+  stripeSessionId String?       @unique
+  stripePaymentId String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  items           OrderItem[]
+  payments        Payment[]
+  registrations   Registration[]
+}
+
+model OrderItem {
+  id           String     @id @default(cuid())
+  orderId      String
+  order        Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  ticketTypeId String
+  ticketType   TicketType @relation(fields: [ticketTypeId], references: [id])
+  quantity     Int
+  unitCents    Int
+}
+
+model Payment {
+  id              String        @id @default(cuid())
+  orderId         String
+  order           Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  amountCents     Int
+  currency        String        @default("USD")
+  status          PaymentStatus
+  method          String        @default("card")
+  processor       String        @default("stripe")
+  processorRef    String?
+  last4           String?
+  createdAt       DateTime      @default(now())
+}
+
+model Contact {
+  id            String               @id @default(cuid())
+  workspaceId   String
+  workspace     Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  name          String
+  email         String
+  phone         String?
+  company       String?
+  title         String?
+  initials      String
+  avatarColor   String               @default("#5b57d6")
+  segmentLabel  ContactSegmentLabel  @default(PROSPECT)
+  consent       ConsentStatus        @default(UNKNOWN)
+  leadScore     Int                  @default(0)
+  notes         String?              @db.Text
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+
+  registrations Registration[]
+  orders        Order[]
+  tags          ContactTag[]
+  segmentMembers SegmentMember[]
+  appointments  Appointment[]
+  messages      ContactMessage[]
+
+  @@unique([workspaceId, email])
+  @@index([workspaceId, leadScore])
+}
+
+model Registration {
+  id            String             @id @default(cuid())
+  code          String             @unique
+  eventId       String
+  event         Event              @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  contactId     String
+  contact       Contact            @relation(fields: [contactId], references: [id])
+  ticketTypeId  String
+  ticketType    TicketType         @relation(fields: [ticketTypeId], references: [id])
+  orderId       String?
+  order         Order?             @relation(fields: [orderId], references: [id])
+  status        RegistrationStatus @default(PENDING)
+  paymentStatus PaymentStatus      @default(PENDING)
+  attendance    AttendanceStatus   @default(NOT_YET)
+  qrTokenHash   String             @unique
+  dietary       String?
+  answers       Json?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  checkIns      CheckIn[]
+
+  @@index([eventId, status])
+  @@index([contactId])
+}
+
+model CheckIn {
+  id             String         @id @default(cuid())
+  registrationId String
+  registration   Registration   @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  method         CheckInMethod
+  result         String         @default("success")
+  reason         String?
+  latitude       Float?
+  longitude      Float?
+  accuracyM      Float?
+  distanceM      Float?
+  staffUserId    String?
+  createdAt      DateTime       @default(now())
+
+  @@index([registrationId, createdAt])
+}
+
+model Speaker {
+  id        String @id @default(cuid())
+  eventId   String
+  event     Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  name      String
+  role      String
+  initials  String
+  color     String
+  sortOrder Int    @default(0)
+}
+
+model AgendaItem {
+  id        String @id @default(cuid())
+  eventId   String
+  event     Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  dayIndex  Int    @default(0)
+  startsAt  String
+  duration  String
+  title     String
+  who       String
+  type      String
+  typeColor String @default("#5b57d6")
+  sortOrder Int    @default(0)
+}
+
+model Sponsor {
+  id        String @id @default(cuid())
+  eventId   String
+  event     Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  tier      String
+  name      String
+  sortOrder Int    @default(0)
+}
+
+model EventFaq {
+  id        String @id @default(cuid())
+  eventId   String
+  event     Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  question  String
+  answer    String @db.Text
+  sortOrder Int    @default(0)
+}
+
+model EventTask {
+  id        String   @id @default(cuid())
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  title     String
+  dueLabel  String
+  done      Boolean  @default(false)
+  sortOrder Int      @default(0)
+}
+
+// ─── Forms ────────────────────────────────────────────────────────────────────
+
+enum FormStatus {
+  ACTIVE
+  DRAFT
+  ARCHIVED
+}
+
+model Form {
+  id          String     @id @default(cuid())
+  workspaceId String
+  workspace   Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  eventId     String?
+  event       Event?     @relation(fields: [eventId], references: [id])
+  name        String
+  slug        String?
+  description String?
+  status      FormStatus @default(DRAFT)
+  steps       Json?
+  publishedVersion Int   @default(0)
+  publishedAt DateTime?
+  publishedSchema Json?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  fields      FormField[]
+  submissions FormSubmission[]
+
+  @@unique([workspaceId, slug])
+}
+
+model FormField {
+  id         String  @id @default(cuid())
+  formId     String
+  form       Form    @relation(fields: [formId], references: [id], onDelete: Cascade)
+  type       String
+  label      String
+  required   Boolean @default(false)
+  options    Json?
+  sortOrder  Int     @default(0)
+}
+
+model FormSubmission {
+  id        String   @id @default(cuid())
+  formId    String
+  form      Form     @relation(fields: [formId], references: [id], onDelete: Cascade)
+  payload   Json
+  version   Int?
+  createdAt DateTime @default(now())
+}
+
+// ─── Audience ─────────────────────────────────────────────────────────────────
+
+model Tag {
+  id          String       @id @default(cuid())
+  workspaceId String
+  workspace   Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  name        String
+  color       String       @default("#ff6600")
+  contacts    ContactTag[]
+
+  @@unique([workspaceId, name])
+}
+
+model ContactTag {
+  contactId String
+  contact   Contact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  tagId     String
+  tag       Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([contactId, tagId])
+}
+
+model Segment {
+  id          String   @id @default(cuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  name        String
+  criteria    String
+  rules       Json
+  memberCount Int      @default(0)
+  live        Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  members     SegmentMember[]
+  campaigns   Campaign[]
+}
+
+model SegmentMember {
+  segmentId String
+  segment   Segment @relation(fields: [segmentId], references: [id], onDelete: Cascade)
+  contactId String
+  contact   Contact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@id([segmentId, contactId])
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  contactId String
+  contact   Contact  @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  body      String   @db.Text
+  createdAt DateTime @default(now())
+}
+
+// ─── Marketing ────────────────────────────────────────────────────────────────
+
+enum CampaignStatus {
+  DRAFT
+  SCHEDULED
+  SENDING
+  SENT
+  PAUSED
+}
+
+enum EmailDeliveryStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  OPENED
+  CLICKED
+  BOUNCED
+  FAILED
+}
+
+enum AutomationStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+}
+
+enum AutomationTrigger {
+  REGISTRATION
+  CHECKED_IN
+  NO_SHOW
+  EVENT_ENDS
+  PAYMENT_RECEIVED
+  PAYMENT_FAILED
+}
+
+model Campaign {
+  id          String         @id @default(cuid())
+  workspaceId String
+  workspace   Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  eventId     String?
+  event       Event?         @relation(fields: [eventId], references: [id])
+  segmentId   String?
+  segment     Segment?       @relation(fields: [segmentId], references: [id])
+  templateId  String?
+  template    EmailTemplate? @relation(fields: [templateId], references: [id])
+  name        String
+  subject     String
+  previewText String?
+  htmlBody    String?        @db.Text
+  status      CampaignStatus @default(DRAFT)
+  sentCount   Int            @default(0)
+  openCount   Int            @default(0)
+  clickCount  Int            @default(0)
+  bounceCount Int            @default(0)
+  scheduledAt DateTime?
+  sentAt      DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  emails      EmailMessage[]
+}
+
+model EmailTemplate {
+  id          String     @id @default(cuid())
+  workspaceId String
+  workspace   Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  name        String
+  category    String
+  subject     String?
+  htmlBody    String?    @db.Text
+  campaigns   Campaign[]
+}
+
+model EmailMessage {
+  id           String              @id @default(cuid())
+  workspaceId  String
+  workspace    Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  campaignId   String?
+  campaign     Campaign?           @relation(fields: [campaignId], references: [id])
+  toEmail      String
+  toName       String?
+  subject      String
+  htmlBody     String              @db.Text
+  status       EmailDeliveryStatus @default(QUEUED)
+  providerId   String?
+  openedAt     DateTime?
+  clickedAt    DateTime?
+  bouncedAt    DateTime?
+  createdAt    DateTime            @default(now())
+}
+
+model Automation {
+  id          String             @id @default(cuid())
+  workspaceId String
+  workspace   Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  eventId     String?
+  event       Event?             @relation(fields: [eventId], references: [id])
+  name        String
+  trigger     AutomationTrigger
+  status      AutomationStatus   @default(DRAFT)
+  enrolled    Int                @default(0)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  steps       AutomationStep[]
+  runs        AutomationRun[]
+}
+
+model AutomationStep {
+  id            String     @id @default(cuid())
+  automationId  String
+  automation    Automation @relation(fields: [automationId], references: [id], onDelete: Cascade)
+  kind          String
+  title         String
+  config        Json
+  sortOrder     Int        @default(0)
+  branch        String?
+}
+
+model AutomationRun {
+  id            String     @id @default(cuid())
+  automationId  String
+  automation    Automation @relation(fields: [automationId], references: [id], onDelete: Cascade)
+  contactId     String?
+  registrationId String?
+  status        String     @default("running")
+  createdAt     DateTime   @default(now())
+  completedAt   DateTime?
+}
+
+// ─── Notifications, audit, settings ───────────────────────────────────────────
+
+model Notification {
+  id          String   @id @default(cuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id])
+  title       String
+  text        String
+  kind        String
+  href        String?
+  read        Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@index([workspaceId, createdAt])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id])
+  actorName   String
+  action      String
+  resource    String
+  details     String
+  ip          String?
+  device      String?
+  createdAt   DateTime @default(now())
+
+  @@index([workspaceId, createdAt])
+}
+
+model Integration {
+  id          String    @id @default(cuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  key         String
+  name        String
+  description String
+  mark        String
+  bg          String
+  fg          String
+  connected   Boolean   @default(false)
+  @@unique([workspaceId, key])
+}
+
+model Invoice {
+  id          String    @id @default(cuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  number      String
+  amountCents Int
+  date        DateTime
+  status      String    @default("Paid")
+}
+
+model NotificationPref {
+  id          String    @id @default(cuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  key         String
+  label       String
+  description String
+  email       Boolean   @default(true)
+  push        Boolean   @default(false)
+  inApp       Boolean   @default(true)
+  @@unique([workspaceId, key])
+}
+
+model SecuritySetting {
+  id          String    @id @default(cuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  key         String
+  label       String
+  description String
+  enabled     Boolean?
+  value       String?
+  @@unique([workspaceId, key])
+}
+
+model PaymentMethodSetting {
+  id          String    @id @default(cuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  label       String
+  enabled     Boolean   @default(true)
+}
+
+// ─── Industry page templates + bookings ───────────────────────────────────────
+
+model IndustryPage {
+  id          String    @id @default(cuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  slug        String
+  label       String
+  layout      String
+  accent      String
+  soft        String
+  content     Json
+  heroImageUrl String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  appointments Appointment[]
+
+  @@unique([workspaceId, slug])
+}
+
+model Appointment {
+  id          String        @id @default(cuid())
+  workspaceId String
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  pageId      String
+  page        IndustryPage  @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  contactId   String?
+  contact     Contact?      @relation(fields: [contactId], references: [id])
+  code        String        @unique
+  serviceName String
+  servicePrice String
+  serviceDur  String
+  dateLabel   String
+  timeLabel   String
+  status      String        @default("requested")
+  createdAt   DateTime      @default(now())
+}

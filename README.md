@@ -1,36 +1,75 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Events AI
 
-## Getting Started
+Event operations SaaS: registrations, payments, tickets, QR check-in, campaigns, and analytics. Visual design follows the existing Event OS UI — this is not a WordPress plugin.
 
-First, run the development server:
+## Stack
+
+- Next.js 16 (App Router) + React 19 + TypeScript + Tailwind CSS v4
+- PostgreSQL + Prisma
+- NextAuth (credentials + optional Google/GitHub)
+- Stripe Checkout + webhook (`/api/webhooks/stripe`) for paid tickets
+- Resend for email (messages stay `QUEUED` until a provider accepts them)
+- Recharts, signed QR codes, role-based access
+
+## Local setup
 
 ```bash
+cp .env.example .env
+# Set AUTH_SECRET to a long random string (openssl rand -base64 32)
+
+npm install
+npm run db:up          # skip if you already have Postgres
+npx prisma migrate deploy
+npm run db:seed        # blocked when NODE_ENV=production
+
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Seeded demo login (development only): `amara@nexus.com` / `nexus-demo`. Set `NEXT_PUBLIC_DEMO_LOGIN=true` to prefill those fields. Postgres is mapped to host port **5433**.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Payments
 
-## Learn More
+Paid tickets require `STRIPE_SECRET_KEY`. Without it, checkout returns **503** unless `ALLOW_DEV_CHECKOUT=true` (local only). Confirmation never marks an order paid from a frontend success screen — Stripe `payment_status=paid` or the signed webhook does.
 
-To learn more about Next.js, take a look at the following resources:
+Promo codes come from `PROMO_CODES` (`code:percent`, comma-separated). Platform fee from `PLATFORM_FEE_BPS` (default 400 = 4%).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+stripe listen --forward-to localhost:3000/api/webhooks/stripe
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Check-in
 
-## Deploy on Vercel
+`/check-in` uses a camera QR scanner (`BarcodeDetector`) plus manual QR / registration ID entry and name/email search. Tickets encode a signed payload (`eai1.r.<registrationId>.<mac>`). Duplicate scans take a row lock; the second request returns already checked in. Check-in staff, event managers, and owners may call the API.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Email
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Set `RESEND_API_KEY` and `EMAIL_FROM`. If unset, rows are stored as `QUEUED` in Marketing → Inbox and printed to the server log.
+
+## Tests and production build
+
+```bash
+npm test
+npm run lint
+npm run build
+```
+
+Docker image: `docker build -t events-os .` (expects env at runtime: `DATABASE_URL`, `AUTH_SECRET`, `AUTH_URL`).
+
+## Deploy (GitHub → VPS)
+
+1. Set production env on the server (never commit `.env`).
+2. `git pull` then `npx prisma migrate deploy`.
+3. Build with `prisma generate && next build`, or run the Dockerfile.
+4. Do **not** seed production. Seed truncates the database.
+
+Required production env: `DATABASE_URL`, `AUTH_SECRET`, `AUTH_URL` (public HTTPS origin). For paid events also `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`.
+
+## Roles
+
+Owner, Event Manager, Marketing, Check-in Staff, Viewer.
+
+## Reference
+
+- `reference/events-ai.html` — bundled prototype
