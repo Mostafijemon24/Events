@@ -6,6 +6,8 @@ import { fieldVisible } from "@/lib/forms/codec";
 import { resolveFormFields } from "@/lib/pages/load";
 import { initials, avatarColor } from "@/lib/format";
 import { claimFromFormAnswers } from "@/lib/events/claim";
+import { sendTemplatedEmail, emailLayout, workspaceAdminRecipient, appOrigin } from "@/lib/email";
+import { notify } from "@/lib/audit";
 
 const schema = z.object({
   answers: z.record(z.string(), z.unknown()),
@@ -106,5 +108,55 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       payload: { ...answers, name, email, contactId: contact.id },
     },
   });
+
+  // In-app notification for the team (bell icon).
+  try {
+    await notify({
+      workspaceId: form.workspaceId,
+      title: "New form submission",
+      text: `— ${name} · ${form.name}`,
+      kind: "form",
+      href: `/forms/${form.id}`,
+    });
+  } catch (err) {
+    console.error("[form submit] notify failed", err);
+  }
+
+  // Confirmation email to the person who submitted the form.
+  try {
+    await sendTemplatedEmail({
+      workspaceId: form.workspaceId,
+      toEmail: email,
+      toName: name,
+      subject: `We received your submission — ${form.name}`,
+      html: emailLayout({
+        heading: "Thanks — we got your submission",
+        bodyHtml: `<p>Hi ${name},</p><p>Your response to <strong>${form.name}</strong> was received successfully. We'll be in touch soon.</p>`,
+      }),
+    });
+  } catch (err) {
+    console.error("[form submit] submitter email failed", err);
+  }
+
+  // Email notification to the workspace admin/organizer.
+  try {
+    const admin = await workspaceAdminRecipient(form.workspaceId);
+    if (admin.email && admin.email.toLowerCase() !== email.toLowerCase()) {
+      await sendTemplatedEmail({
+        workspaceId: form.workspaceId,
+        toEmail: admin.email,
+        toName: admin.name,
+        subject: `New submission · ${form.name}`,
+        html: emailLayout({
+          heading: `New submission for ${form.name}`,
+          bodyHtml: `<p><strong>${name}</strong> (${email}) just submitted the form.</p>`,
+          cta: { label: "View submissions", url: `${appOrigin()}/forms/${form.id}` },
+        }),
+      });
+    }
+  } catch (err) {
+    console.error("[form submit] admin email failed", err);
+  }
+
   return NextResponse.json({ submissionId: submission.id, contactId: contact.id });
 }

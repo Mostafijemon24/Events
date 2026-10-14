@@ -3,7 +3,7 @@ import { hashToken } from "@/lib/tokens";
 import { audit, notify } from "@/lib/audit";
 import { recomputeSegments } from "@/lib/segments";
 import { runAutomations } from "@/lib/automations";
-import { sendTemplatedEmail } from "@/lib/email";
+import { sendTemplatedEmail, emailLayout, workspaceAdminRecipient, appOrigin } from "@/lib/email";
 import type { AttendanceStatus, PaymentStatus, RegistrationStatus } from "@prisma/client";
 
 export async function afterRegistrationCreated(registrationId: string) {
@@ -50,8 +50,31 @@ export async function afterRegistrationCreated(registrationId: string) {
     toEmail: reg.contact.email,
     toName: reg.contact.name,
     subject: `You're registered for ${reg.event.name}`,
-    html: `<p>Hi ${reg.contact.name},</p><p>Your registration <strong>${reg.code}</strong> is confirmed for ${reg.event.name}.</p><p>Show your QR at the door. Check-in is not automatic — staff or self check-in must still verify you.</p>`,
+    html: emailLayout({
+      heading: `You're registered for ${reg.event.name}`,
+      bodyHtml: `<p>Hi ${reg.contact.name},</p><p>Your registration <strong>${reg.code}</strong> is confirmed for <strong>${reg.event.name}</strong> — ${reg.ticketType.name}.</p><p>Show your QR code at the door. Check-in is not automatic — staff or self check-in must still verify you.</p>`,
+    }),
   });
+
+  // Notify the workspace admin/organizer by email (in addition to the in-app bell).
+  try {
+    const admin = await workspaceAdminRecipient(reg.event.workspaceId);
+    if (admin.email && admin.email.toLowerCase() !== reg.contact.email.toLowerCase()) {
+      await sendTemplatedEmail({
+        workspaceId: reg.event.workspaceId,
+        toEmail: admin.email,
+        toName: admin.name,
+        subject: `New registration · ${reg.event.name}`,
+        html: emailLayout({
+          heading: `New registration for ${reg.event.name}`,
+          bodyHtml: `<p><strong>${reg.contact.name}</strong> (${reg.contact.email}) just registered.</p><p>Ticket: <strong>${reg.ticketType.name}</strong><br/>Code: <strong>${reg.code}</strong></p>`,
+          cta: { label: "View registrations", url: `${appOrigin()}/registrations` },
+        }),
+      });
+    }
+  } catch (err) {
+    console.error("[lifecycle] admin registration email failed", err);
+  }
 
   await recomputeSegments(reg.event.workspaceId);
   await runAutomations(reg.event.workspaceId, "REGISTRATION", { registrationId: reg.id, contactId: reg.contactId });

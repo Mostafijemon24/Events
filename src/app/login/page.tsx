@@ -83,7 +83,10 @@ function LoginForm() {
           <label className="label">Email</label>
           <input className="field" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           <div style={{ height: 14 }} />
-          <label className="label">Password</label>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+            <label className="label">Password</label>
+            <a href="/forgot-password" style={{ fontSize: 12, color: "var(--primary)", fontWeight: 600 }}>Forgot password?</a>
+          </div>
           <input className="field" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
           {error && (
             <div style={{ marginTop: 12, color: "var(--error)", fontSize: 12.5, fontWeight: 600 }}>{error}</div>
