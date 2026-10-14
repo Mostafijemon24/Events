@@ -4,6 +4,9 @@ import type { NextRequest } from "next/server";
 function isPublicPath(pathname: string) {
   return (
     pathname.startsWith("/login") ||
+    pathname.startsWith("/forgot-password") ||
+    pathname.startsWith("/reset-password") ||
+    pathname.startsWith("/api/password") ||
     pathname.startsWith("/api/auth") ||
     pathname.startsWith("/api/webhooks") ||
     pathname.startsWith("/api/checkout") ||
