@@ -132,6 +132,26 @@ export function FormBuilder({
     push(arr, { sel: moved.id });
   }
 
+  function removeStep(i: number) {
+    if (steps.length <= 1) { toastMsg("A form needs at least one step"); return; }
+    const target = Math.max(0, i - 1);
+    const movedCount = fields.filter((f) => (f.step || 0) === i).length;
+    const nextSteps = steps.filter((_, idx) => idx !== i);
+    const nextFields = fields.map((f) => {
+      const fs = f.step || 0;
+      if (fs === i) return { ...f, step: target };
+      if (fs > i) return { ...f, step: fs - 1 };
+      return f;
+    });
+    setSteps(nextSteps);
+    push(nextFields, { sel: null });
+    setStep((prev) => {
+      const ns = prev === i ? target : prev > i ? prev - 1 : prev;
+      return Math.min(ns, nextSteps.length - 1);
+    });
+    toastMsg(movedCount ? `Step removed — ${movedCount} field${movedCount > 1 ? "s" : ""} moved to “${nextSteps[target]}”` : "Step removed");
+  }
+
   async function persist(publish = false) {
     setBusy(true);
     const payload = {
@@ -347,6 +367,14 @@ export function FormBuilder({
               {steps.map((s, i) => (
                 <div key={`${s}-${i}`} onClick={() => { setStep(i); setSel(null); }} style={stepTab(i === step)}>
                   <span style={{ opacity: 0.6, fontSize: 10 }}>{i + 1}</span>{s}<span style={{ fontSize: 10, opacity: 0.6 }}>· {fields.filter((f) => (f.step || 0) === i).length}</span>
+                  {steps.length > 1 ? (
+                    <span
+                      role="button"
+                      title="Delete step"
+                      onClick={(e) => { e.stopPropagation(); removeStep(i); }}
+                      style={{ marginLeft: 3, display: "inline-flex", alignItems: "center", justifyContent: "center", width: 16, height: 16, borderRadius: 4, color: "var(--text-3)", fontSize: 14, lineHeight: 1, cursor: "pointer" }}
+                    >×</span>
+                  ) : null}
                 </div>
               ))}
               <button type="button" onClick={() => { setSteps((s) => [...s, `Step ${s.length + 1}`]); setStep(steps.length); setSel(null); }} style={{ width: 30, height: 30, borderRadius: 8, border: "1px dashed var(--border-strong)", background: "none", color: "var(--text-3)", cursor: "pointer", fontSize: 15, fontFamily: "inherit" }}>+</button>
