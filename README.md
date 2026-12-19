@@ -1,5 +1,5 @@
 <p align="center">
-  <img src=".github/assets/banner.svg" alt="Events AI — Event operations SaaS — registrations, paid tickets, QR check-in, campaigns and analytics in one workspace." width="100%">
+  <img src=".github/assets/banner.jpg" alt="Events AI — Event operations SaaS — registrations, paid tickets, QR check-in, campaigns and analytics in one workspace." width="100%">
 </p>
 
 <h1 align="center">Events AI</h1>
